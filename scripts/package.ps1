@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([string]$CrtDirectory)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $version=(Get-Content (Join-Path $root 'VERSION') -Raw).Trim()
@@ -13,11 +13,13 @@ $dotnet=Join-Path $env:ProgramFiles 'dotnet\dotnet.exe'
 if($LASTEXITCODE){throw 'Avalonia self-contained publish failed'}
 $engine=Join-Path $app 'engine';New-Item -ItemType Directory $engine | Out-Null
 foreach($file in @('vdsd.exe','vdsctl.exe','opus.dll')){Copy-Item (Join-Path $native $file) $engine}
-$crt=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\2022\BuildTools\VC\Redist\MSVC\14.44.35112\x64\Microsoft.VC143.CRT'
-if(!(Test-Path $crt)){throw 'Pinned MSVC runtime not found'}
-Copy-Item (Join-Path $crt '*.dll') $engine
-$licenses=Join-Path $app 'licenses';New-Item -ItemType Directory $licenses | Out-Null
+if(!$CrtDirectory){$CrtDirectory=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\2022\BuildTools\VC\Redist\MSVC\14.44.35112\x64\Microsoft.VC143.CRT'}
+if(!(Test-Path -LiteralPath (Join-Path $CrtDirectory 'vcruntime140.dll') -PathType Leaf)){throw 'MSVC runtime not found'}
+Copy-Item (Join-Path $CrtDirectory '*.dll') $engine
+$licenses=Join-Path $app 'licenses';New-Item -ItemType Directory $licenses -Force | Out-Null
 Copy-Item (Join-Path $root 'third_party\ViGEmClient\LICENSE') (Join-Path $licenses 'ViGEmClient-MIT.txt')
+Copy-Item (Join-Path $root 'third_party\NAudio\LICENSE') (Join-Path $licenses 'NAudio-MIT.txt')
+Copy-Item (Join-Path $root 'third_party\TriggerEffects\LICENSE') (Join-Path $licenses 'TriggerEffects-MIT.txt')
 Copy-Item (Join-Path $root 'engine\vds\LICENSE') (Join-Path $licenses 'vDS-MIT.txt')
 foreach($dependency in @('opus','nlohmann-json')){Copy-Item (Join-Path $native ('vcpkg_installed\x64-windows\share\'+$dependency+'\copyright')) (Join-Path $licenses ($dependency+'.txt'))}
 Copy-Item (Join-Path $env:ProgramFiles 'dotnet\LICENSE.txt') (Join-Path $licenses 'dotnet-LICENSE.txt')

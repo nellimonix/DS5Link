@@ -11,7 +11,7 @@ namespace DS5Link;
 
 internal static class ReleaseUpdate
 {
-    const string Repository = "Q1W1RTY/DS5Link";
+    const string Repository = "nellimonix/DS5Link";
     const string Installer = "DS5Link-Setup.exe";
     const int MaxInstallerBytes = 250 * 1024 * 1024;
 
@@ -86,8 +86,11 @@ internal static class ReleaseUpdate
     internal static async Task<Version?> CheckAsync(HttpClient client, Version installed, CancellationToken cancellationToken)
     {
         client.DefaultRequestHeaders.UserAgent.ParseAdd("DS5Link-Updater");
-        var release = await client.GetFromJsonAsync<JsonElement>(
+        using var response = await client.GetAsync(
             $"https://api.github.com/repos/{Repository}/releases/latest", cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        var release = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
         return ReadVersion(release, installed);
     }
 }

@@ -1,0 +1,46 @@
+name: Windows x64
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      DOTNET_INSTALL_DIR: 'C:\Program Files\dotnet'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@2016bd2012dba4e32de620c46fe006a3ac9f0602 # v5.0.1
+        with:
+          global-json-file: global.json
+
+      - run: ./scripts/prepare-engine.ps1
+
+      - name: Build
+        run: |
+          ./scripts/build.ps1 -Configuration Release
+          $crt = Join-Path $env:VCToolsRedistDir 'x64\Microsoft.VC143.CRT'
+          "DS5LINK_CRT=$crt" >> $env:GITHUB_ENV
+
+      - run: ./scripts/test.ps1 -Configuration Release -CTestPath (Get-Command ctest.exe).Source
+
+      - run: ./scripts/fetch-dependencies.ps1
+
+      - run: ./scripts/package.ps1 -CrtDirectory $env:DS5LINK_CRT
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: DS5Link-win-x64
+          path: artifacts/packages/*.zip
+          if-no-files-found: error
+          compression-level: 0
