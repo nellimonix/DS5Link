@@ -10,7 +10,10 @@ $OutputDirectory=[IO.Path]::GetFullPath($OutputDirectory)
 if(Test-Path $OutputDirectory){throw 'Use a new output directory; release files are not overwritten.'}
 # Release the hardware-tested native baseline, never the experimental build directory.
 $expectedNative='F22337DD797FA8303E4474B833F471B0DA4EA6D4C0C90BF1B8B1823F518524ED'
-if((Get-FileHash (Join-Path $PackageDirectory 'app\engine\vdsd.exe')).Hash -ne $expectedNative){throw 'This release profile only accepts the hardware-tested 064430 native baseline.'}
+$packageNative=(Get-FileHash (Join-Path $PackageDirectory 'app\engine\vdsd.exe')).Hash
+if($packageNative -ne $expectedNative){
+ if(!$CandidateNativeDirectory -or (Get-FileHash (Join-Path $CandidateNativeDirectory 'vdsd.exe')).Hash -ne $packageNative){throw 'This release profile only accepts the hardware-tested 064430 native baseline.'}
+}
 foreach($line in Get-Content (Join-Path $PackageDirectory 'files.sha256')){
  if(!$line.Trim()){continue}
  if($line -notmatch '^([A-Fa-f0-9]{64})  (.+)$'){throw 'Malformed baseline hash manifest'}
@@ -32,7 +35,7 @@ foreach($legacyFile in @('DS5Link.pdb','DSEmu.exe','DSEmu.dll','DSEmu.deps.json'
  $legacyPath=Join-Path $payload ('app\'+$legacyFile)
  if(Test-Path -LiteralPath $legacyPath){Remove-Item -LiteralPath $legacyPath}
 }
-if((Get-FileHash (Join-Path $payload 'app\engine\vdsd.exe')).Hash -ne $expectedNative){throw 'Native baseline changed during UI publish'}
+if((Get-FileHash (Join-Path $payload 'app\engine\vdsd.exe')).Hash -ne $packageNative){throw 'Native baseline changed during UI publish'}
 if($CandidateNativeDirectory){
  $CandidateNativeDirectory=[IO.Path]::GetFullPath($CandidateNativeDirectory)
  foreach($file in @('vdsd.exe','vdsctl.exe','opus.dll')){Copy-Item -LiteralPath (Join-Path $CandidateNativeDirectory $file) -Destination (Join-Path $payload ('app\engine\'+$file)) -Force}

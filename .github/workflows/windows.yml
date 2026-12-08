@@ -38,6 +38,19 @@ jobs:
 
       - run: ./scripts/package.ps1 -CrtDirectory $env:DS5LINK_CRT
 
+      - run: ./scripts/build-setup.ps1 -CandidateNativeDirectory artifacts/native-Release -OutputDirectory artifacts/setup
+
+      - run: ./scripts/qa-setup.ps1 -ReleaseDirectory artifacts/setup
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: DS5Link-Setup-win-x64
+          path: |
+            artifacts/setup/DS5Link-Setup.exe
+            artifacts/setup/SHA256.txt
+          if-no-files-found: error
+          compression-level: 0
+
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: DS5Link-win-x64
